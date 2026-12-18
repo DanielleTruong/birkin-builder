@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dream Birkin Estimator</title>
+<meta name="claude:search" content="An independent, unofficial price estimator for a dream luxury top-handle handbag. Pick a size, leather, color, hardware and optional special-order touches, then see an estimated retail price or resale price with a breakdown. Similar to a handbag configurator or price calculator. Also shows a historical price chart in US and Canadian dollars.">
+<style>
+:root{--bg:#eef0ec;--panel:#f8f9f6;--ink:#1b1f1d;--muted:#58605c;--line:#cfd4cd;--accent:#1f4d3f;--accent-ink:#ffffff;--tan:#a47b4a;--shadow:rgba(27,31,29,.12);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141816;--panel:#1c211f;--ink:#e9ece7;--muted:#9aa39e;--line:#343b37;--accent:#7fc4a8;--accent-ink:#0f1512;--tan:#c9a26e;--shadow:rgba(0,0,0,.4);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141816;--panel:#1c211f;--ink:#e9ece7;--muted:#9aa39e;--line:#343b37;--accent:#7fc4a8;--accent-ink:#0f1512;--tan:#c9a26e;--shadow:rgba(0,0,0,.4);color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.serif{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+header{padding:28px 20px 8px;max-width:1280px;margin:0 auto}
+h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.05;margin:0 0 8px;letter-spacing:-.01em;font-weight:500}
+header p{margin:0;color:var(--muted);max-width:56ch}
+main{max-width:1280px;margin:0 auto;padding:16px 20px 120px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px;align-items:start}
+.stage{position:sticky;top:calc(16px + env(safe-area-inset-top,0px));background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:20px}
+svg.bag{display:block;width:100%;height:clamp(240px,40vh,430px)}
+svg.bag text{fill:var(--muted);font-size:13px}
+.mode{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;margin:8px 8px 14px 0}
+.mode button{font:inherit;font-size:.9rem;border:0;background:none;color:var(--muted);padding:6px 16px;border-radius:999px;cursor:pointer}
+.mode button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.price{font-size:clamp(2.2rem,6vw,3.1rem);line-height:1;margin:0;font-weight:500}
+.range{color:var(--muted);margin:6px 0 14px;font-size:.95rem;min-height:1.4em}
+dl{margin:0;border-top:1px solid var(--line)}
+dl div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:.93rem}
+dt{color:var(--muted)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:right}
+dl .total dt,dl .total dd{color:var(--ink);font-weight:600}
+fieldset{border:0;padding:0;margin:0 0 26px}
+legend{font-size:1.15rem;margin-bottom:4px;padding:0}
+.hint{color:var(--muted);font-size:.88rem;margin:0 0 10px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:9px 14px;cursor:pointer;text-align:left}
+.opt small{display:block;color:var(--muted);font-size:.78rem}
+.opt[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.sw{display:flex;align-items:center;gap:9px}
+.dot{width:20px;height:20px;border-radius:50%;border:1px solid var(--shadow);flex:none}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.notes{grid-column:1/-1;border-top:1px solid var(--line);padding-top:20px;color:var(--muted);font-size:.88rem}
+.notes h2{font-size:1.05rem;color:var(--ink);margin:0 0 6px;font-weight:600}
+.notes ul{padding-left:1.1em;margin:0 0 16px}
+.notes li{margin-bottom:4px}
+.disc{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--tan);padding:12px 14px;border-radius:4px;color:var(--ink)}
+.hist{grid-column:1/-1;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:20px}
+.hist h2{margin:0 0 4px;font-size:1.5rem;font-weight:500}
+.hist svg{width:100%;height:auto;display:block;margin-top:4px}
+.hist text{fill:var(--muted);font-size:15px}
+.hist .gl{stroke:var(--line);stroke-width:1}
+.hist circle{cursor:pointer}
+.legend{list-style:none;display:flex;flex-wrap:wrap;gap:6px 18px;padding:0;margin:10px 0;font-size:.88rem;color:var(--muted)}
+.legend i{display:inline-block;width:24px;height:0;border-top:3px solid;margin-right:7px;vertical-align:middle}
+.readout{min-height:2.8em;font-size:.93rem;margin:6px 0 0}
+.bar{display:none}
+@media (max-width:820px){
+ main{grid-template-columns:1fr;padding-bottom:140px}
+ .stage{position:static}
+ .bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:5;justify-content:space-between;align-items:center;background:var(--panel);border-top:1px solid var(--line);padding:12px 20px calc(12px + env(safe-area-inset-bottom,0px))}
+ .bar b{font-size:1.4rem;font-weight:500}
+ .bar span{color:var(--muted);font-size:.85rem}
+}
+@media (prefers-reduced-motion:no-preference){.dot,.opt{transition:border-color .15s}}
+@media (min-width:1100px){
+ header{padding:44px 32px 12px}
+ main{padding:24px 32px 80px;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:56px}
+ .stage{padding:28px}
+ svg.bag{height:clamp(260px,36vh,400px)}
+ h1{font-size:3.6rem}.price{font-size:3.4rem}.opt{padding:10px 16px}
+ .hist{padding:28px}
+}
+@media (min-width:821px) and (max-width:1099px){svg.bag{height:clamp(220px,34vh,340px)}}
+</style>
+</head>
+<body>
+<header>
+ <h1 class="serif">Dream Birkin Estimator</h1>
+ <p>Choose a size, leather and color to see what your dream bag could cost, at the boutique or on the resale market.</p>
+</header>
+<main>
+ <section class="stage" aria-label="Preview and estimate">
+  <svg class="bag" id="bag" viewBox="0 0 360 320" role="img" aria-label="Illustration of the bag you configured, updating with size, leather, color and hardware"></svg>
+  <div class="mode" role="group" aria-label="Price type">
+   <button id="mRetail" aria-pressed="true">Boutique retail</button>
+   <button id="mResale" aria-pressed="false">Resale market</button>
+  </div>
+  <div class="mode" role="group" aria-label="Currency">
+   <button id="cUSD" aria-pressed="true">USD</button>
+   <button id="cCAD" aria-pressed="false">CAD</button>
+  </div>
+  <p class="price serif" id="price" aria-live="polite"></p>
+  <p class="range" id="range"></p>
+  <dl id="breakdown"></dl>
+ </section>
+
+ <section id="controls" aria-label="Configuration"></section>
+
+ <section class="hist" aria-label="Price history">
+  <h2 class="serif">Price history</h2>
+  <p class="hint" id="hnote"></p>
+  <div class="mode" role="group" aria-label="History type">
+   <button id="hRetail" aria-pressed="true">Boutique retail</button>
+   <button id="hResale" aria-pressed="false">Resale</button>
+  </div>
+  <svg id="hchart" viewBox="0 0 720 340" role="img" aria-label="Line chart of Birkin prices over time"></svg>
+  <ul class="legend" id="hlegend"></ul>
+  <p class="readout" id="hread" aria-live="polite">Tap or hover a point for details.</p>
+ </section>
+ <section class="notes">
+  <p class="disc"><strong>Independent project.</strong> Dream Birkin Estimator is not affiliated with, endorsed by, or sponsored by Hermès. Hermès and Birkin are trademarks of their respective owners. Estimates are for fun and planning only, not an offer, appraisal or guarantee, and many combinations are never offered by the brand.</p>
+  <h2>How the estimate works</h2>
+  <ul>
+   <li><strong>Retail</strong> starts from 2026 US boutique prices for Togo leather (size 25: $13,500, 30: $14,900, 35: $16,300, 40: $20,300; before sales tax). Other leathers apply a multiplier. Barenia, Chèvre and Epsom come from published price gaps. Exotics come from boutique price ratios, so treat them as rough.</li>
+   <li><strong>Resale</strong> multiplies retail by a size-based market ratio. Pristine Togo bags have been selling for about 2.1x retail for the 25 and 1.85x for the 30, based on Sotheby’s, StockX and other resale listings. Size 35 is about 1.25x and size 40 is assumed near retail. The range shows ±15% for condition and timing.</li>
+   <li><strong>Color tier, hardware and special-order touches</strong> are illustrative assumptions. Hardware barely moves value. Special-order touches add 10% here with no published price list behind it.</li>
+   <li><strong>Canadian dollars:</strong> Hermès doesn’t publish a Canadian price list. Retail CAD applies a 1.26 ratio to the US price, taken from a reported 2026 Canadian Birkin 25 price of about C$17,000 (one data point, so treat it as rough). Resale CAD uses the same 1.26 ratio, because Canadian resale shop listings for Togo 25 and 30 bags sit near that multiple of US resale levels, well below a straight currency conversion at about 1.425. Sales tax (HST in Ontario) is not included.</li>
+   <li>Prices change often. Sources: Sotheby’s (retail and resale, 2026), PurseBop and BaguSeek (boutique price tables, Jan 2026), Fashionphile (price history), StockX and Lovenhall (resale asks), Rome Station (Canadian retail and resale).</li>
+  </ul>
+ </section>
+</main>
+<div class="bar" aria-hidden="true"><span id="barLabel">Boutique retail</span><b class="serif" id="barPrice"></b></div>
+
+<script>
+var DATA={
+ sizes:[{id:"25",base:13500,ratio:2.1},{id:"30",base:14900,ratio:1.85},{id:"35",base:16300,ratio:1.25},{id:"40",base:20300,ratio:1.05}],
+ leathers:[
+  {id:"Togo",m:1,note:"Classic grain",tex:null},
+  {id:"Epsom",m:1.05,note:"Structured, light",tex:null},
+  {id:"Swift",m:1,note:"Smooth, soft",tex:null},
+  {id:"Chèvre",m:1.074,note:"Fine goatskin",tex:null},
+  {id:"Barenia Faubourg",m:1.128,note:"Patinas with age",tex:null},
+  {id:"Ostrich",m:2.0,note:"Exotic",tex:"url(#dots)",exotic:true},
+  {id:"Lizard",m:2.5,note:"Exotic",tex:"url(#diamonds)",exotic:true},
+  {id:"Alligator",m:4.3,note:"Exotic",tex:"url(#scales)",exotic:true},
+  {id:"Crocodile",m:5.0,note:"Exotic",tex:"url(#scales)",exotic:true}
+ ],
+ colors:[
+  {id:"Noir",hex:"#1c1c1e",tier:"classic"},{id:"Gold",hex:"#a8703a",tier:"classic"},
+  {id:"Étoupe",hex:"#8b7d73",tier:"classic"},{id:"Craie",hex:"#e6e0d2",tier:"classic"},
+  {id:"Gris Pearl",hex:"#b4b5b4",tier:"standard"},{id:"Rouge",hex:"#8e1b22",tier:"standard"},
+  {id:"Vert Cypress",hex:"#3b5b47",tier:"standard"},{id:"Bleu Électrique",hex:"#1f5fd1",tier:"standard"},
+  {id:"Rose Sakura",hex:"#e8b7be",tier:"standard"},{id:"Rose Tyrien",hex:"#c2185b",tier:"rare"}
+ ],
+ tiers:{classic:{m:1.05,label:"Classic neutral"},standard:{m:1,label:"Standard"},rare:{m:1.15,label:"Rare or sought-after"}},
+ hardware:[{id:"Gold",hex:"#d4af37"},{id:"Palladium",hex:"#c7cbd1"},{id:"Rose gold",hex:"#d9a08c"}],
+ special:[{id:"Standard build",m:1},{id:"Special-order touches",m:1.1,note:"Contrast stitching, two-tone"}],
+ exoticResale:1.2, spread:0.15, fx:{ca:1.26}
+};
+var S={size:"30",leather:"Togo",color:"Noir",hw:"Gold",sp:"Standard build",mode:"retail",cur:"USD"};
+var K=1,fmt={format:function(n){var v=Math.round(n*K/100)*100;return (S.cur==="CAD"?"C$":"US$")+v.toLocaleString("en-US")}};
+function $(i){return document.getElementById(i)}
+function find(a,id){for(var i=0;i<a.length;i++)if(a[i].id===id)return a[i]}
+function round(n){return n}
+
+function group(title,hint,key,items,render){
+ var f=document.createElement("fieldset");
+ f.innerHTML='<legend class="serif">'+title+'</legend><p class="hint">'+hint+'</p><div class="opts"></div>';
+ var box=f.querySelector(".opts");
+ items.forEach(function(it){
+  var b=document.createElement("button");b.type="button";b.className="opt";b.dataset.key=key;b.dataset.id=it.id;
+  b.innerHTML=render(it);b.onclick=function(){S[key]=it.id;update()};box.appendChild(b)
+ });
+ $("controls").appendChild(f)
+}
+function build(){
+ group("Size","Width in centimeters. 25 and 30 are the most sought-after.","size",DATA.sizes,function(s){return s.id+' cm'});
+ group("Leather","Exotic skins reset the price entirely.","leather",DATA.leathers,function(l){return l.id+'<small>'+l.note+'</small>'});
+ group("Color","Classic neutrals tend to hold value best on the resale market.","color",DATA.colors,function(c){return '<span class="sw"><span class="dot" style="background:'+c.hex+'"></span>'+c.id+'</span>'});
+ group("Hardware","Hardware has little effect on price.","hw",DATA.hardware,function(h){return '<span class="sw"><span class="dot" style="background:'+h.hex+'"></span>'+h.id+'</span>'});
+ group("Customization","Special-order touches are an assumption here, not a price list.","sp",DATA.special,function(s){return s.id+(s.note?'<small>'+s.note+'</small>':'')})
+}
+
+function calc(){
+ var sz=find(DATA.sizes,S.size),lt=find(DATA.leathers,S.leather),cl=find(DATA.colors,S.color),sp=find(DATA.special,S.sp);
+ var base=sz.base, leatherAdj=base*lt.m-base, subtotal=base*lt.m;
+ var spAdj=subtotal*(sp.m-1), retail=subtotal+spAdj;
+ var ratio=lt.exotic?DATA.exoticResale:sz.ratio, tier=DATA.tiers[cl.tier];
+ var marketVal=subtotal*ratio, colorAdj=marketVal*(tier.m-1);
+ var resaleSp=(marketVal+colorAdj)*(sp.m-1);
+ var resale=marketVal+colorAdj+resaleSp;
+ return {sz:sz,lt:lt,cl:cl,sp:sp,base:base,leatherAdj:leatherAdj,spAdj:spAdj,retail:retail,subtotal:subtotal,ratio:ratio,tier:tier,marketVal:marketVal,colorAdj:colorAdj,resaleSp:resaleSp,resale:resale}
+}
+function row(l,v,c){return '<div class="'+(c||"")+'"><dt>'+l+'</dt><dd>'+v+'</dd></div>'}
+function signed(n){return (n>=0?"+ ":"− ")+fmt.format(Math.abs(round(n)))}
+
+function update(){
+ var r=calc(),res=S.mode==="resale",h="";
+ K=S.cur==="CAD"?DATA.fx.ca:1;
+ var val=res?r.resale:r.retail;
+ $("price").textContent=fmt.format(round(val));
+ $("barPrice").textContent=fmt.format(round(val));
+ $("barLabel").textContent=res?"Resale estimate":"Boutique retail estimate";
+ $("range").textContent=res?"Likely range "+fmt.format(round(val*(1-DATA.spread)))+" to "+fmt.format(round(val*(1+DATA.spread)))+(K!==1?". Canadian resale listings run about "+DATA.fx.ca+" times US levels.":""):(K!==1?"Before HST (13% in Ontario). Hermès Canada prices come from buyer reports, not a public list.":"Before sales tax. Retail price lists change each year.");
+ if(!res){
+  h+=row("Birkin "+r.sz.id+" in Togo",fmt.format(r.base));
+  if(r.lt.id!=="Togo")h+=row(r.lt.id+" leather",signed(r.leatherAdj));
+  if(r.spAdj)h+=row("Special-order touches",signed(r.spAdj));
+  h+=row("Estimated retail",fmt.format(round(r.retail)),"total");
+ }else{
+  h+=row("Retail reference",fmt.format(round(r.subtotal)));
+  h+=row("Market multiple ("+(r.lt.exotic?"exotic":"size "+r.sz.id)+")","× "+r.ratio.toFixed(2));
+  if(r.colorAdj)h+=row(r.tier.label+" color",signed(r.colorAdj));
+  if(r.resaleSp)h+=row("Special-order touches",signed(r.resaleSp));
+  h+=row("Estimated resale",fmt.format(round(r.resale)),"total");
+ }
+ $("breakdown").innerHTML=h;
+ $("mRetail").setAttribute("aria-pressed",String(!res));$("mResale").setAttribute("aria-pressed",String(res));
+ $("cUSD").setAttribute("aria-pressed",String(S.cur==="USD"));$("cCAD").setAttribute("aria-pressed",String(S.cur==="CAD"));
+ var btns=document.querySelectorAll(".opt");
+ for(var i=0;i<btns.length;i++)btns[i].setAttribute("aria-pressed",String(S[btns[i].dataset.key]===btns[i].dataset.id));
+ paint(r);drawHist()
+}
+function paint(r){bagTarget(r)}
+$("mRetail").onclick=function(){S.mode="retail";update()};
+$("mResale").onclick=function(){S.mode="resale";update()};
+$("cUSD").onclick=function(){S.cur="USD";update()};
+$("cCAD").onclick=function(){S.cur="CAD";update()};
+var H="retail";
+var HD={fx:{2016:1.325,2019:1.327,2021:1.254,2022:1.301,2023:1.35,2024:1.37,2025:1.398,2026:1.394},
+ b25:[[2016,9400,"2016 US boutique price"],[2019,9850,"2019 US boutique price"],[2021,9850,"2021, unchanged since 2019"],[2024,11400,"2024 US boutique price"],[2025,12100,"Jan 2025 US boutique price"],[2025.4,12700,"May 2025 US-only tariff increase"],[2026,13500,"Jan 2026 US boutique price"]],
+ b30:[[2016,10900,"2016, estimated from a reported 22% rise since"],[2021,11000,"2021 US boutique price"],[2022,11300,"2022 US boutique price"],[2023,11600,"2023 US boutique price"],[2024,12500,"2024 US boutique price"],[2025,13300,"Jan 2025 US boutique price"],[2025.4,13900,"May 2025 US-only tariff increase"],[2026,14900,"Jan 2026 US boutique price"]],
+ ca25:[[2023,12400,"2023 Canadian boutique price, reported"],[2024,13500,"2024 Canadian boutique price, reported"],[2025,14800,"2025 Canadian boutique price, reported"],[2026,17000,"2026 Canadian boutique price, reported"]],
+ pr:[[2025.5,29000,"2025 pristine Togo 25 or 30, about US$28,000 to US$30,000 at Sotheby’s"],[2026.5,29000,"2026 pristine Togo 25 or 30, about US$28,000 to US$30,000 at Sotheby’s"]],
+ ob:[[2026.5,26400,"2026 average for Togo 30 bags made 2020 or later, Sotheby’s"],[2026.9,25800,"Dec 2026 lowest ask, Togo 25 Etoupe, StockX"],[2026.9,27543,"Dec 2026 buy-now price, Togo 25 Etoupe, StockX"]]};
+function mny(n,usd){return (S.cur==="CAD"&&!usd?"C$":"US$")+(Math.round(n/100)*100).toLocaleString("en-US")}
+function drawHist(){
+ var cad=S.cur==="CAD",res=H==="resale",ser=[];
+ function cv(p,k){var v=p[1];if(!cad||k==="usd")return v;if(k==="fx")return v*HD.fx[Math.floor(p[0])];if(k==="ca")return v*DATA.fx.ca;return v}
+ if(!res){
+  ser.push({n:"Birkin 25 Togo"+(cad?", US price at that year’s exchange rate":""),c:"var(--accent)",d:cad,p:HD.b25,k:"fx"});
+  ser.push({n:"Birkin 30 Togo"+(cad?", US price at that year’s exchange rate":""),c:"var(--tan)",d:cad,p:HD.b30,k:"fx"});
+  if(cad)ser.push({n:"Birkin 25 Togo, Canadian boutique (reported)",c:"var(--ink)",d:false,p:HD.ca25,k:"obs"});
+ }else{
+  ser.push({n:"Birkin 25 Togo boutique price",c:"var(--accent)",d:true,p:HD.b25.slice(3),k:"ca"});
+  ser.push({n:"Pristine Togo 25 or 30 (Sotheby’s marketplace)",c:"var(--ink)",d:false,p:HD.pr,k:"ca"});
+  ser.push({n:"Other 2026 resale data points",c:"var(--tan)",d:false,nl:true,p:HD.ob,k:"ca"});
+ }
+ var all=[];ser.forEach(function(s){s.p.forEach(function(p){all.push(cv(p,s.k))})});
+ var lo=Math.min.apply(null,all),hi=Math.max.apply(null,all);
+ var st=Math.ceil((hi*1.06-lo*0.9)/5/1000)*1000,y0=Math.floor(lo*0.9/1000)*1000,y1=y0+st*5;
+ var W=720,Ht=340,L=70,R=14,T=14,B=30;
+ function X(x){return L+(x-2015.7)/(2027-2015.7)*(W-L-R)}
+ function Y(v){return T+(1-(v-y0)/(y1-y0))*(Ht-T-B)}
+ var g="",lg="",i;
+ for(i=0;i<=5;i++){var v=y0+st*i;g+='<line class="gl" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'"/><text x="'+(L-8)+'" y="'+(Y(v)+5)+'" text-anchor="end">'+(cad?"C$":"US$")+(v/1000)+'k</text>'}
+ for(var yr=2016;yr<=2026;yr+=2)g+='<text x="'+X(yr)+'" y="'+(Ht-8)+'" text-anchor="middle">'+yr+'</text>';
+ ser.forEach(function(s,si){
+  var q=s.p.map(function(p){return [X(p[0]),Y(cv(p,s.k))]});
+  if(!s.nl&&q.length>1)g+='<path d="M'+q.map(function(a){return a[0].toFixed(1)+' '+a[1].toFixed(1)}).join(' L')+'" fill="none" style="stroke:'+s.c+'" stroke-width="2.2"'+(s.d?' stroke-dasharray="6 4"':'')+'/>';
+  q.forEach(function(a,pi){g+='<circle cx="'+a[0].toFixed(1)+'" cy="'+a[1].toFixed(1)+'" r="5" tabindex="0" role="button" aria-label="'+s.p[pi][2]+'" style="fill:'+s.c+';stroke:var(--panel)" stroke-width="2" data-s="'+si+'" data-i="'+pi+'"/>'});
+  lg+='<li><i style="border-color:'+s.c+';border-top-style:'+(s.d?'dashed':'solid')+'"></i>'+s.n+'</li>'
+ });
+ $("hchart").innerHTML=g;$("hlegend").innerHTML=lg;
+ var cs=$("hchart").querySelectorAll("circle");
+ for(var j=0;j<cs.length;j++){(function(c){function show(){var s=ser[c.dataset.s],p=s.p[c.dataset.i];$("hread").textContent=p[2]+": "+mny(cv(p,s.k))+(cad&&s.k!=="obs"?" (converted from "+mny(p[1],true)+")":"")}c.onclick=show;c.onfocus=show;c.onmouseover=show})(cs[j])}
+ $("hRetail").setAttribute("aria-pressed",String(!res));$("hResale").setAttribute("aria-pressed",String(res));
+ $("hnote").textContent=res?"Resale history is thin, so only a few 2025 and 2026 data points are shown. Pristine Togo 25 and 30 bags traded near the same price in both years while retail rose, so the premium over retail narrowed from about 2.4x to about 2.1x for the 25."+(cad?" CAD uses the 1.26 Canadian ratio.":"")+" This is a snapshot as of December 2026, not a live feed.":"Reported boutique prices for Togo leather. Hermès publishes no price list, so only years with a confirmed price are plotted."+(cad?" Dashed lines convert US prices at approximate annual average exchange rates. The solid line shows reported Canadian boutique prices, which have run below the converted US price.":"")+" Snapshot as of December 2026, not a live feed.";
+}
+$("hRetail").onclick=function(){H="retail";drawHist()};
+$("hResale").onclick=function(){H="resale";drawHist()};
+var DIM={25:[25,20],30:[30,22],35:[35,25],40:[40,30]};
+var LT={Togo:["togo",.14],Epsom:["epsom",.08],Swift:["swift",.3],"Chèvre":["chevre",.18],"Barenia Faubourg":["barenia",.32],Ostrich:["ostrich",.1],Lizard:["lizard",.28],Alligator:["gator",.38],Crocodile:["croc",.42]};
+var TEX={
+ togo:'<pattern id="tx" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.7" fill="#000" fill-opacity=".2"/><circle cx="10" cy="2.5" r="1.2" fill="#000" fill-opacity=".18"/><circle cx="6.5" cy="8" r="1.9" fill="#000" fill-opacity=".2"/><circle cx="11.5" cy="10.5" r="1.4" fill="#000" fill-opacity=".18"/><circle cx="2" cy="11" r="1.2" fill="#000" fill-opacity=".16"/><circle cx="3.6" cy="2.4" r="1" fill="#fff" fill-opacity=".14"/><circle cx="7.1" cy="7.3" r="1.1" fill="#fff" fill-opacity=".14"/></pattern>',
+ epsom:'<pattern id="tx" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H5M0 0V5" stroke="#000" stroke-opacity=".13" stroke-width=".7" fill="none"/></pattern>',
+ swift:'<pattern id="tx" width="46" height="40" patternUnits="userSpaceOnUse"><path d="M4 30Q14 24 26 28" stroke="#000" stroke-opacity=".08" fill="none"/><path d="M20 8Q30 4 40 10" stroke="#fff" stroke-opacity=".12" fill="none"/></pattern>',
+ chevre:'<pattern id="tx" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)"><path d="M0 2H4" stroke="#000" stroke-opacity=".14" stroke-width=".9"/><path d="M0 3H4" stroke="#fff" stroke-opacity=".1" stroke-width=".6"/></pattern>',
+ barenia:'<pattern id="tx" width="70" height="70" patternUnits="userSpaceOnUse"><circle cx="20" cy="16" r="22" fill="#fff" fill-opacity=".07"/><circle cx="52" cy="50" r="24" fill="#000" fill-opacity=".07"/></pattern>',
+ ostrich:'<pattern id="tx" width="20" height="18" patternUnits="userSpaceOnUse"><circle cx="5" cy="4.5" r="2.4" fill="#fff" fill-opacity=".1" stroke="#000" stroke-opacity=".22" stroke-width=".8"/><circle cx="5" cy="4.5" r="1" fill="#000" fill-opacity=".35"/><circle cx="15" cy="13.5" r="2.4" fill="#fff" fill-opacity=".1" stroke="#000" stroke-opacity=".22" stroke-width=".8"/><circle cx="15" cy="13.5" r="1" fill="#000" fill-opacity=".35"/></pattern>',
+ lizard:'<pattern id="tx" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect x=".5" y=".5" width="8" height="8" rx="1.6" fill="#fff" fill-opacity=".07" stroke="#000" stroke-opacity=".3" stroke-width=".9"/></pattern>',
+ gator:'<pattern id="tx" width="24" height="19" patternUnits="userSpaceOnUse"><rect x="1.5" y="1.5" width="21" height="16" rx="5" fill="#fff" fill-opacity=".08" stroke="#000" stroke-opacity=".32" stroke-width="1.5"/><rect x="6" y="5.5" width="12" height="8" rx="3" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1"/></pattern>',
+ croc:'<pattern id="tx" width="13" height="11" patternUnits="userSpaceOnUse"><rect x="1" y="1" width="11" height="9" rx="3.2" fill="#fff" fill-opacity=".08" stroke="#000" stroke-opacity=".34" stroke-width="1.1"/><circle cx="6.5" cy="5.5" r=".9" fill="#000" fill-opacity=".35"/></pattern>'
+};
+function rgb(h){h=h.replace("#","");return [parseInt(h.substr(0,2),16),parseInt(h.substr(2,2),16),parseInt(h.substr(4,2),16)]}
+function mix(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]}
+function css(c){return "rgb("+Math.round(c[0])+","+Math.round(c[1])+","+Math.round(c[2])+")"}
+function lum(c){return (0.299*c[0]+0.587*c[1]+0.114*c[2])/255}
+function sh(c,t){return t>=0?mix(c,[255,255,255],t):mix(c,[0,0,0],-t)}
+function p(x,y){return x.toFixed(1)+" "+y.toFixed(1)}
+var BS=null,BT=null,BA=null,BTEX="togo";
+function bagTarget(r){
+ var d=DIM[r.sz.id],col=rgb(r.cl.hex),hwc=rgb(find(DATA.hardware,S.hw).hex),special=S.sp!=="Standard build";
+ var st=special?(lum(col)>0.55?[58,42,28]:[246,240,226]):mix(col,lum(col)>0.5?[0,0,0]:[255,255,255],0.28);
+ var lt=LT[r.lt.id]||LT.Togo;
+ BT={w:d[0]*6,h:d[1]*6,col:col,hw:hwc,st:st,sheen:lt[1],wc:d[0],hc:d[1],sp:special};
+ BTEX=lt[0];
+ if(!BS){BS=JSON.parse(JSON.stringify(BT));drawBag(BS);return}
+ var from=JSON.parse(JSON.stringify(BS)),to=BT,t0=null;
+ var dur=(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)?0:380;
+ if(BA)cancelAnimationFrame(BA);
+ function step(ts){
+  if(t0===null)t0=ts;
+  var k=dur?Math.min(1,(ts-t0)/dur):1,e=1-Math.pow(1-k,3);
+  BS={w:from.w+(to.w-from.w)*e,h:from.h+(to.h-from.h)*e,col:mix(from.col,to.col,e),hw:mix(from.hw,to.hw,e),st:mix(from.st,to.st,e),sheen:from.sheen+(to.sheen-from.sheen)*e,wc:to.wc,hc:to.hc,sp:to.sp};
+  drawBag(BS);
+  if(k<1)BA=requestAnimationFrame(step)
+ }
+ BA=requestAnimationFrame(step)
+}
+function drawBag(s){
+ var cx=180,bot=288,w=s.w,h=s.h,top=bot-h,tw=w*.94,r=w*.05,col=css(s.col);
+ var hid=w*.2,hr=h*.46,hd=Math.max(8,w*.05),sw=Math.max(9,w*.055);
+ var fb=top+h*.5,fw=tw+(w-tw)*.5,fc=top+h*.62,fm=top+h*.56;
+ var hwc=css(s.hw),m1=css(sh(s.hw,.4)),m2=css(sh(s.hw,-.3)),stc=css(s.st),dk=css(sh(s.col,-.16)),dk2=css(sh(s.col,-.32));
+ var body="M"+p(cx-tw/2,top)+"L"+p(cx+tw/2,top)+"L"+p(cx+w/2,bot-r)+"Q"+p(cx+w/2,bot)+" "+p(cx+w/2-r,bot)+"L"+p(cx-w/2+r,bot)+"Q"+p(cx-w/2,bot)+" "+p(cx-w/2,bot-r)+"Z";
+ var flap="M"+p(cx-tw/2,top)+"L"+p(cx+tw/2,top)+"L"+p(cx+fw/2,fb)+"Q"+p(cx,fc)+" "+p(cx-fw/2,fb)+"Z";
+ var hp="M"+p(cx-hid,top)+"C"+p(cx-hid,top-hr*1.33)+" "+p(cx+hid,top-hr*1.33)+" "+p(cx+hid,top);
+ var lw=Math.max(14,w*.085),lh=lw*1.2;
+ var g='<defs>'+TEX[BTEX]+
+  '<linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+m1+'"/><stop offset=".5" stop-color="'+hwc+'"/><stop offset="1" stop-color="'+m2+'"/></linearGradient>'+
+  '<linearGradient id="gv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".24"/><stop offset=".2" stop-color="#000" stop-opacity="0"/><stop offset=".8" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>'+
+  '<linearGradient id="gs" x1=".1" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".35" stop-color="#fff" stop-opacity="'+s.sheen.toFixed(2)+'"/><stop offset=".62" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>';
+ g+='<ellipse cx="180" cy="292" rx="'+(w*.58).toFixed(1)+'" ry="7" fill="#000" fill-opacity=".16"/>';
+ g+='<path d="'+hp+'" fill="none" stroke="'+dk2+'" stroke-width="'+hd+'" stroke-linecap="round" transform="translate(5,-5)"/>';
+ if(s.sp)g+='<path d="'+hp+'" fill="none" stroke="'+stc+'" stroke-width="'+(hd+4)+'" stroke-linecap="round"/>';
+ g+='<path d="'+hp+'" fill="none" stroke="'+col+'" stroke-width="'+hd+'" stroke-linecap="round"/>';
+ g+='<path d="'+hp+'" fill="none" stroke="url(#tx)" stroke-width="'+hd+'" stroke-linecap="round"/>';
+ g+='<path d="'+hp+'" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="'+(hd*.3).toFixed(1)+'" stroke-linecap="round" transform="translate(0,-'+(hd*.2).toFixed(1)+')"/>';
+ g+='<path d="'+body+'" fill="'+col+'"/><path d="'+body+'" fill="url(#tx)"/><path d="'+body+'" fill="url(#gv)"/>';
+ var sp2="M"+p(cx-tw/2+6,top+10)+"L"+p(cx-w/2+6,bot-14)+"M"+p(cx+tw/2-6,top+10)+"L"+p(cx+w/2-6,bot-14)+"M"+p(cx-w/2+r+4,bot-6)+"L"+p(cx+w/2-r-4,bot-6);
+ var sp1="M"+p(cx-fw/2+7,fb-5)+"Q"+p(cx,fc-6)+" "+p(cx+fw/2-7,fb-5);
+ var stitch=' fill="none" stroke="'+stc+'" stroke-width="1.2" stroke-dasharray="3 2.6" stroke-opacity=".9"';
+ g+='<path d="'+sp2+'"'+stitch+'/>';
+ g+='<path d="'+body+'" fill="url(#gs)"/>';
+ g+='<path d="'+flap+'" transform="translate(0,4)" fill="#000" fill-opacity=".25"/>';
+ g+='<path d="'+flap+'" fill="'+col+'"/><path d="'+flap+'" fill="url(#tx)"/><path d="'+flap+'" fill="url(#gv)"/><path d="'+flap+'" fill="url(#gs)"/>';
+ g+='<path d="'+sp1+'"'+stitch+'/>';
+ [-1,1].forEach(function(k){
+  var x=cx+k*hid-sw/2;
+  g+='<rect x="'+x.toFixed(1)+'" y="'+(top+1).toFixed(1)+'" width="'+sw.toFixed(1)+'" height="'+(fb+h*.1-top).toFixed(1)+'" rx="2" fill="'+dk+'" stroke="'+dk2+'" stroke-width=".8"/>';
+  g+='<rect x="'+x.toFixed(1)+'" y="'+(top+1).toFixed(1)+'" width="'+sw.toFixed(1)+'" height="'+(fb+h*.1-top).toFixed(1)+'" rx="2" fill="url(#tx)"/>';
+  g+='<rect x="'+(x-2).toFixed(1)+'" y="'+(fb-3).toFixed(1)+'" width="'+(sw+4).toFixed(1)+'" height="7" rx="2" fill="url(#gm)"/>';
+  g+='<circle cx="'+(cx+k*hid).toFixed(1)+'" cy="'+(top+1).toFixed(1)+'" r="3.4" fill="url(#gm)"/>'
+ });
+ g+='<rect x="'+(cx-w*.03).toFixed(1)+'" y="'+(fm-8).toFixed(1)+'" width="'+(w*.06).toFixed(1)+'" height="'+(lh*.95).toFixed(1)+'" rx="2" fill="'+dk+'"/>';
+ g+='<rect x="'+(cx-lw/2).toFixed(1)+'" y="'+(fm-2).toFixed(1)+'" width="'+lw.toFixed(1)+'" height="'+lh.toFixed(1)+'" rx="3" fill="url(#gm)" stroke="'+m2+'" stroke-width=".8"/>';
+ g+='<circle cx="'+cx+'" cy="'+(fm-2+lh*.38).toFixed(1)+'" r="'+(lw*.12).toFixed(1)+'" fill="#000" fill-opacity=".4"/>';
+ var dy=303,dx=cx-w/2-14;
+ g+='<g style="stroke:var(--muted)" stroke-width="1" fill="none"><path d="M'+p(cx-w/2,dy)+'H'+(cx+w/2).toFixed(1)+'M'+p(cx-w/2,dy-4)+'V'+(dy+4)+'M'+p(cx+w/2,dy-4)+'V'+(dy+4)+'M'+p(dx,top)+'V'+bot+'M'+p(dx-4,top)+'H'+(dx+4).toFixed(1)+'M'+p(dx-4,bot)+'H'+(dx+4).toFixed(1)+'"/></g>';
+ g+='<text x="'+cx+'" y="317" text-anchor="middle">'+s.wc+' cm wide</text>';
+ g+='<text transform="translate('+(dx-6).toFixed(1)+','+((top+bot)/2).toFixed(1)+') rotate(-90)" text-anchor="middle">'+s.hc+' cm tall</text>';
+ $("bag").innerHTML=g
+}
+build();update();
+</script>
+</body>
+</html>
