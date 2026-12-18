@@ -1,4 +1,4 @@
-# Dream Birkin Estimator
+# Birkin Builder
 
 An independent, unofficial price estimator for a dream luxury handbag. Pick a size, leather, color, hardware and optional special-order touches, then see an estimated boutique retail or resale price in USD or CAD, with a live-updating illustration and a historical price chart.
 

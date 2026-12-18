@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Dream Birkin Estimator</title>
+<title>Birkin Builder</title>
 <meta name="claude:search" content="An independent, unofficial price estimator for a dream luxury top-handle handbag. Pick a size, leather, color, hardware and optional special-order touches, then see an estimated retail price or resale price with a breakdown. Similar to a handbag configurator or price calculator. Also shows a historical price chart in US and Canadian dollars.">
 <style>
 :root{--bg:#eef0ec;--panel:#f8f9f6;--ink:#1b1f1d;--muted:#58605c;--line:#cfd4cd;--accent:#1f4d3f;--accent-ink:#ffffff;--tan:#a47b4a;--shadow:rgba(27,31,29,.12);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -17,7 +17,7 @@ header{padding:28px 20px 8px;max-width:1280px;margin:0 auto}
 h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.05;margin:0 0 8px;letter-spacing:-.01em;font-weight:500}
 header p{margin:0;color:var(--muted);max-width:56ch}
 main{max-width:1280px;margin:0 auto;padding:16px 20px 120px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px;align-items:start}
-.stage{position:sticky;top:calc(16px + env(safe-area-inset-top,0px));background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:20px}
+.stage{position:static;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:20px}
 svg.bag{display:block;width:100%;height:clamp(240px,40vh,430px)}
 svg.bag text{fill:var(--muted);font-size:13px}
 .mode{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;margin:8px 8px 14px 0}
@@ -75,7 +75,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </head>
 <body>
 <header>
- <h1 class="serif">Dream Birkin Estimator</h1>
+ <h1 class="serif">Birkin Builder</h1>
  <p>Choose a size, leather and color to see what your dream bag could cost, at the boutique or on the resale market.</p>
 </header>
 <main>
@@ -108,7 +108,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   <p class="readout" id="hread" aria-live="polite">Tap or hover a point for details.</p>
  </section>
  <section class="notes">
-  <p class="disc"><strong>Independent project.</strong> Dream Birkin Estimator is not affiliated with, endorsed by, or sponsored by Hermès. Hermès and Birkin are trademarks of their respective owners. Estimates are for fun and planning only, not an offer, appraisal or guarantee, and many combinations are never offered by the brand.</p>
+  <p class="disc"><strong>Independent project.</strong> Birkin Builder is not affiliated with, endorsed by, or sponsored by Hermès. Hermès and Birkin are trademarks of their respective owners. Estimates are for fun and planning only, not an offer, appraisal or guarantee, and many combinations are never offered by the brand.</p>
   <h2>How the estimate works</h2>
   <ul>
    <li><strong>Retail</strong> starts from 2026 US boutique prices for Togo leather (size 25: $13,500, 30: $14,900, 35: $16,300, 40: $20,300; before sales tax). Other leathers apply a multiplier. Barenia, Chèvre and Epsom come from published price gaps. Exotics come from boutique price ratios, so treat them as rough.</li>
